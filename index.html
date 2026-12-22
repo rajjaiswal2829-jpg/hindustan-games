@@ -1,1 +1,346 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10152c">
+<title>HINDUSTAN GAMES</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#0c1022;
+ color:white;
+}
+header{
+ padding:22px 18px;
+ background:linear-gradient(135deg,#172554,#312e81);
+ border-radius:0 0 25px 25px;
+}
+.logo{font-size:25px;font-weight:900}
+.logo span{color:#fbbf24}
+header p{color:#cbd5e1;margin-bottom:0}
+.coins{
+ background:#26345b;
+ padding:12px;
+ border-radius:14px;
+ margin-top:18px;
+ display:flex;
+ justify-content:space-between;
+}
+main{padding:18px}
+h2{font-size:20px}
+.cards{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:13px;
+}
+.card{
+ background:#1b2442;
+ padding:15px;
+ border-radius:18px;
+ border:1px solid #344267;
+ min-height:145px;
+}
+.card .emoji{font-size:35px}
+.card h3{margin:12px 0 5px}
+.card p{font-size:12px;color:#bdc8df}
+button{
+ background:#fbbf24;
+ border:0;
+ padding:12px 18px;
+ border-radius:10px;
+ font-weight:bold;
+ color:#172033;
+ cursor:pointer;
+}
+.game{
+ background:#1b2442;
+ padding:18px;
+ border-radius:18px;
+ margin-top:16px;
+}
+.hidden{display:none}
+#puzzle{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:7px;
+ margin:15px 0;
+}
+.tile{
+ height:75px;
+ font-size:24px;
+ background:#334779;
+ color:white;
+}
+.tile.empty{background:#11182e}
+#question{font-size:18px}
+.answer{
+ display:block;
+ width:100%;
+ margin:9px 0;
+ background:#334779;
+ color:white;
+ text-align:left;
+}
+.answer:disabled{opacity:.8}
+nav{
+ position:sticky;
+ bottom:0;
+ display:flex;
+ justify-content:space-around;
+ background:#171e38;
+ padding:13px 2px;
+}
+nav button{
+ background:transparent;
+ color:white;
+ padding:8px;
+}
+footer{text-align:center;color:#8996b4;padding:20px;font-size:12px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">🇮🇳 HINDUSTAN <span>GAMES</span></div>
+ <p>Play Free • Learn • Enjoy</p>
+ <div class="coins">
+  <span>🪙 Your Coins</span>
+  <b id="coins">0</b>
+ </div>
+</header>
+
+<main id="home">
+ <h2>Welcome to Gaming Zone! 🎮</h2>
+ <p style="color:#aab6d0">Choose your favourite game.</p>
+
+ <div class="cards">
+  <div class="card">
+   <div class="emoji">🧩</div>
+   <h3>Number Puzzle</h3>
+   <p>Arrange numbers in order.</p>
+   <button onclick="openPuzzle()">Play Now</button>
+  </div>
+
+  <div class="card">
+   <div class="emoji">🧠</div>
+   <h3>Quiz Challenge</h3>
+   <p>Test your knowledge.</p>
+   <button onclick="openQuiz()">Play Now</button>
+  </div>
+
+  <div class="card">
+   <div class="emoji">🏆</div>
+   <h3>Daily Challenge</h3>
+   <p>Improve your skills daily.</p>
+   <button onclick="daily()">Start</button>
+  </div>
+
+  <div class="card">
+   <div class="emoji">👤</div>
+   <h3>My Profile</h3>
+   <p>Your gaming information.</p>
+   <button onclick="profile()">View</button>
+  </div>
+ </div>
+</main>
+
+<main id="puzzlePage" class="hidden">
+ <button onclick="home()">← Back</button>
+ <h2>🧩 Number Puzzle</h2>
+ <p>Arrange numbers from 1 to 8. Tap a nearby tile to move it.</p>
+ <div id="puzzle"></div>
+ <button onclick="shuffle()">New Game</button>
+ <p id="puzzleMsg"></p>
+</main>
+
+<main id="quizPage" class="hidden">
+ <button onclick="home()">← Back</button>
+ <h2>🧠 Quiz Challenge</h2>
+ <p id="progress"></p>
+ <div class="game">
+  <h3 id="question"></h3>
+  <div id="answers"></div>
+  <p id="quizMsg"></p>
+  <button id="next" onclick="nextQuestion()" class="hidden">Next Question</button>
+ </div>
+</main>
+
+<main id="profilePage" class="hidden">
+ <button onclick="home()">← Back</button>
+ <h2>👤 My Profile</h2>
+ <div class="game">
+  <h3>HINDUSTAN GAMES Player</h3>
+  <p>Total Coins: <b id="profileCoins">0</b></p>
+  <p>Play games and collect virtual coins!</p>
+ </div>
+</main>
+
+<nav>
+ <button onclick="home()">🏠 Home</button>
+ <button onclick="openPuzzle()">🧩 Puzzle</button>
+ <button onclick="openQuiz()">🧠 Quiz</button>
+ <button onclick="profile()">👤 Profile</button>
+</nav>
+
+<footer>© 2026 HINDUSTAN GAMES | Play Fair & Enjoy</footer>
+
+<script>
+let coins=Number(localStorage.getItem("hgcoins")||0);
+
+function updateCoins(){
+ document.getElementById("coins").innerText=coins;
+ document.getElementById("profileCoins").innerText=coins;
+ localStorage.setItem("hgcoins",coins);
+}
+
+function show(id){
+ ["home","puzzlePage","quizPage","profilePage"].forEach(x=>{
+  document.getElementById(x).classList.add("hidden");
+ });
+ document.getElementById(id).classList.remove("hidden");
+ updateCoins();
+}
+function home(){show("home")}
+function profile(){show("profilePage")}
+
+/* PUZZLE GAME */
+let board=[];
+
+function openPuzzle(){
+ show("puzzlePage");
+ shuffle();
+}
+
+function shuffle(){
+ board=[1,2,3,4,5,6,7,8,0];
+ for(let i=0;i<150;i++){
+  let empty=board.indexOf(0);
+  let moves=neighbors(empty);
+  let choice=moves[Math.floor(Math.random()*moves.length)];
+  [board[empty],board[choice]]=[board[choice],board[empty]];
+ }
+ renderPuzzle();
+ document.getElementById("puzzleMsg").innerText="";
+}
+
+function neighbors(i){
+ let r=Math.floor(i/3),c=i%3;
+ let a=[];
+ if(r>0)a.push(i-3);
+ if(r<2)a.push(i+3);
+ if(c>0)a.push(i-1);
+ if(c<2)a.push(i+1);
+ return a;
+}
+
+function renderPuzzle(){
+ let box=document.getElementById("puzzle");
+ box.innerHTML="";
+ board.forEach((n,i)=>{
+  let b=document.createElement("button");
+  b.className="tile"+(n===0?" empty":"");
+  b.innerText=n||"";
+  b.onclick=()=>move(i);
+  box.appendChild(b);
+ });
+}
+
+function move(i){
+ let empty=board.indexOf(0);
+ if(neighbors(empty).includes(i)){
+  [board[i],board[empty]]=[board[empty],board[i]];
+  renderPuzzle();
+  if(board.join(",")==="1,2,3,4,5,6,7,8,0"){
+   coins+=10;
+   updateCoins();
+   document.getElementById("puzzleMsg").innerText="🎉 Congratulations! You earned 10 coins!";
+  }
+ }
+}
+
+/* QUIZ GAME */
+const questions=[
+ {q:"What is the capital of India?",a:["Mumbai","New Delhi","Kolkata","Chennai"],c:1},
+ {q:"How many days are there in a week?",a:["5","6","7","8"],c:2},
+ {q:"Which planet is known as the Red Planet?",a:["Earth","Mars","Jupiter","Venus"],c:1},
+ {q:"What is 12 × 5?",a:["50","55","60","65"],c:2},
+ {q:"Which gas do plants absorb?",a:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],c:2},
+ {q:"How many sides does a triangle have?",a:["2","3","4","5"],c:1},
+ {q:"Which is the largest ocean?",a:["Indian","Atlantic","Pacific","Arctic"],c:2},
+ {q:"What is the national animal of India?",a:["Lion","Tiger","Elephant","Deer"],c:1},
+ {q:"How many months are in a year?",a:["10","11","12","13"],c:2},
+ {q:"Which is the nearest star to Earth?",a:["Moon","Sun","Sirius","Mars"],c:1}
+];
+
+let qi=0,score=0,answered=false;
+
+function openQuiz(){
+ show("quizPage");
+ qi=0;score=0;
+ loadQuestion();
+}
+
+function loadQuestion(){
+ answered=false;
+ let q=questions[qi];
+ document.getElementById("progress").innerText=
+ "Question "+(qi+1)+" / "+questions.length;
+ document.getElementById("question").innerText=q.q;
+ document.getElementById("quizMsg").innerText="";
+ document.getElementById("next").classList.add("hidden");
+ let box=document.getElementById("answers");
+ box.innerHTML="";
+ q.a.forEach((answer,i)=>{
+  let b=document.createElement("button");
+  b.className="answer";
+  b.innerText=String.fromCharCode(65+i)+". "+answer;
+  b.onclick=()=>checkAnswer(i,b);
+  box.appendChild(b);
+ });
+}
+
+function checkAnswer(i,b){
+ if(answered)return;
+ answered=true;
+ let correct=questions[qi].c;
+ if(i===correct){
+  score++;
+  coins+=5;
+  updateCoins();
+  document.getElementById("quizMsg").innerText="✅ Correct! +5 Coins";
+ }else{
+  document.getElementById("quizMsg").innerText=
+  "❌ Incorrect! Correct answer: "+questions[qi].a[correct];
+ }
+ document.querySelectorAll(".answer").forEach(x=>x.disabled=true);
+ document.getElementById("next").classList.remove("hidden");
+}
+
+function nextQuestion(){
+ qi++;
+ if(qi<questions.length){
+  loadQuestion();
+ }else{
+  document.getElementById("question").innerText="🏆 Quiz Completed!";
+  document.getElementById("progress").innerText="Your Score: "+score+"/10";
+  document.getElementById("answers").innerHTML="";
+  document.getElementById("quizMsg").innerText="You earned "+(score*5)+" virtual coins!";
+  document.getElementById("next").classList.add("hidden");
+ }
+}
+
+function daily(){
+ openQuiz();
+}
+
+updateCoins();
+</script>
+</body>
+</html>
+
